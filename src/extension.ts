@@ -44,6 +44,27 @@ const getActiveBehaviorTreeEditorUri = (): vscode.Uri | null => {
 };
 
 export function activate(context: vscode.ExtensionContext) {
+    const syncBehaviorTreeTextResources = () => {
+        const resources = vscode.workspace.textDocuments
+            .filter(
+                (document) =>
+                    path.extname(document.uri.path).toLowerCase() === ".json" &&
+                    isLikelyBehaviorTreeJson(document.getText())
+            )
+            .map((document) => document.uri.toString());
+        void vscode.commands.executeCommand(
+            "setContext",
+            "behavior3.behaviorTreeTextResources",
+            resources
+        );
+    };
+    syncBehaviorTreeTextResources();
+    context.subscriptions.push(
+        vscode.workspace.onDidOpenTextDocument(syncBehaviorTreeTextResources),
+        vscode.workspace.onDidCloseTextDocument(syncBehaviorTreeTextResources),
+        vscode.workspace.onDidChangeTextDocument(syncBehaviorTreeTextResources)
+    );
+
     const config = vscode.workspace.getConfiguration("behavior3");
     const inspectorMode = config.get<"sidebar" | "embedded">("inspectorMode", "sidebar");
     const out = getBehavior3OutputChannel();

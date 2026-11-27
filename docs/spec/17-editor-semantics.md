@@ -40,6 +40,11 @@
 
 ## 共享内部流程
 
+### Editor Mode Toggle Visibility
+
+- 编辑器标题栏的模式切换按钮与 F4 仅在 Behavior3 custom editor 或内容符合行为树 JSON 识别规则的源码文档中启用。
+- 普通 JSON（例如 `package.json`）、其他文件不显示此按钮；源码识别随打开、关闭与内容变化更新，分栏标题按各自资源判断。
+
 ### `syncReachableSubtreeSources()`
 
 - 递归读取当前主树可达 subtree
