@@ -1,5 +1,6 @@
 import { generateUuid } from "./stable-id";
-import { copyConditionVariables, DOCUMENT_VERSION, type CustomFieldDefs } from "./b3type";
+import { copyConditionVariables, type CustomFieldDefs } from "./b3type";
+import { compareDocumentVersion, isDocumentVersionNewer } from "./document-version";
 import type {
     DocumentMutation,
     EditNode,
@@ -12,6 +13,7 @@ import type {
 } from "./contracts";
 import { conditionIdPrefix, mapTreeIds } from "./condition-ids";
 import { isJsonEqual } from "./json";
+import { sortCanonicalStringSet, sortCanonicalVarDecls } from "./serialization-rules";
 import { getNodeArgOverrideCompareValue } from "./node-overrides";
 import { createNodeDefMap, findNodeDef, parseSlotDefinition } from "./node-utils";
 import { parseWorkdirRelativeJsonPath } from "./protocol";
@@ -38,28 +40,7 @@ import {
     findPersistedNodeByStableId,
 } from "./tree";
 
-export const compareDocumentVersion = (left: string, right: string): number => {
-    const leftParts = left.split(".").map(Number);
-    const rightParts = right.split(".").map(Number);
-
-    for (let index = 0; index < 3; index += 1) {
-        const leftPart = leftParts[index] ?? 0;
-        const rightPart = rightParts[index] ?? 0;
-
-        if (leftPart > rightPart) {
-            return 1;
-        }
-        if (leftPart < rightPart) {
-            return -1;
-        }
-    }
-
-    return 0;
-};
-
-export const isDocumentVersionNewer = (fileVersion: string): boolean => {
-    return compareDocumentVersion(fileVersion, DOCUMENT_VERSION) > 0;
-};
+export { compareDocumentVersion, isDocumentVersionNewer };
 
 // Internal reducer follow-up selection consumed by the host session only.
 export type DocumentMutationSelection =
@@ -411,7 +392,7 @@ const reduceUpdateTreeMeta = (
     const nextDesc = payload.desc?.trim() || undefined;
     const nextPrefix = payload.prefix ?? "";
     const nextExport = payload.export !== false;
-    const nextGroup = [...payload.group];
+    const nextGroup = sortCanonicalStringSet(payload.group);
     const nextCustom = payload.custom
         ? (mergeCustomCommit(
               tree.custom,
@@ -419,10 +400,8 @@ const reduceUpdateTreeMeta = (
               activeTreeCustomFields(customFields?.tree, treeUsesConditions(tree))
           ) ?? {})
         : cloneJsonValue(tree.custom);
-    const nextVars = cloneVars(payload.variables.locals).sort((a, b) =>
-        a.name.localeCompare(b.name)
-    );
-    const nextImportRefs: NonNullable<typeof tree.variables>["imports"] = [];
+    const nextVars = sortCanonicalVarDecls(cloneVars(payload.variables.locals));
+    const parsedImportRefs: NonNullable<typeof tree.variables>["imports"] = [];
 
     for (const rawPath of payload.variables.imports) {
         const parsedPath = parseWorkdirRelativeJsonPath(rawPath);
@@ -432,10 +411,10 @@ const reduceUpdateTreeMeta = (
                 error: { code: "invalid-json-path", path: rawPath },
             };
         }
-        nextImportRefs.push(parsedPath);
+        parsedImportRefs.push(parsedPath);
     }
 
-    nextImportRefs.sort((a, b) => a.localeCompare(b));
+    const nextImportRefs = sortCanonicalStringSet(parsedImportRefs);
 
     if (
         tree.desc === nextDesc &&

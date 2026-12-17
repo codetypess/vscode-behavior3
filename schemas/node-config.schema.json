@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/codetypess/vscode-behavior3/main/schemas/node-config.schema.json",
+  "title": "Behavior3 Node Definitions",
+  "description": "Node definition catalog (*.b3-setting), accepted as either an array of NodeDef objects or { nodes: NodeDef[] }.",
+  "oneOf": [
+    {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nodeDef"
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "nodes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "description": "Optional JSON Schema reference."
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nodeDef"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nodeStatus": {
+      "type": "string",
+      "enum": [
+        "success",
+        "failure",
+        "running",
+        "!success",
+        "!failure",
+        "|success",
+        "|failure",
+        "|running",
+        "&success",
+        "&failure"
+      ]
+    },
+    "nodeSlot": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "visible": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "checker": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        }
+      ]
+    },
+    "optionItem": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "value": {}
+      }
+    },
+    "optionBucket": {
+      "type": "object",
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "match": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array"
+          }
+        },
+        "source": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/optionItem"
+          }
+        }
+      }
+    },
+    "nodeArg": {
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "type": {
+          "type": "string",
+          "pattern": "^(bool|boolean|int|float|string|json|expr|code)(\\[\\])?(\\?)?$"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "default": {},
+        "oneof": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "checker": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "options": {
+          "type": "array",
+          "oneOf": [
+            {
+              "maxItems": 0
+            },
+            {
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/optionBucket"
+              }
+            },
+            {
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/optionItem"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "nodeDef": {
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Action",
+            "Decorator",
+            "Condition",
+            "Composite"
+          ]
+        },
+        "group": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          ]
+        },
+        "children": {
+          "type": "integer",
+          "enum": [
+            -1,
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "status": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nodeStatus"
+          }
+        },
+        "preemptive": {
+          "type": "boolean"
+        },
+        "deferred": {
+          "type": "boolean"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "input": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nodeSlot"
+          }
+        },
+        "output": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nodeSlot"
+          }
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nodeArg"
+          }
+        },
+        "doc": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

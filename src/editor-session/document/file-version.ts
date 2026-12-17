@@ -1,24 +1,30 @@
-import { isDocumentVersionNewer } from "../../../webview/shared/document";
+import type { DocumentVersion } from "../../../webview/shared/b3type";
+import {
+    isDocumentVersionNewer,
+    isValidDocumentVersion,
+} from "../../../webview/shared/document-version";
 import { translateRuntimeMessage } from "../../../webview/shared/runtime-i18n";
 import type { EditorLanguage } from "../settings/editor-settings";
 
-export function getTreeFileVersion(content: string): string | undefined {
+export function getTreeFileVersion(content: string): DocumentVersion | undefined {
     try {
         const fileData = JSON.parse(content) as { version?: unknown };
-        return typeof fileData.version === "string" ? fileData.version : undefined;
+        return isValidDocumentVersion(fileData.version) ? fileData.version : undefined;
     } catch {
         return undefined;
     }
 }
 
-export function getNewerFileVersion(content: string): string | undefined {
+export function getNewerFileVersion(content: string): DocumentVersion | undefined {
     const fileVersion = getTreeFileVersion(content);
-    return fileVersion && isDocumentVersionNewer(fileVersion) ? fileVersion : undefined;
+    return fileVersion !== undefined && isDocumentVersionNewer(fileVersion)
+        ? fileVersion
+        : undefined;
 }
 
 export function getNewerVersionMessage(
     language: EditorLanguage,
-    fileVersion: string,
+    fileVersion: DocumentVersion,
     mode: "warn" | "edit"
 ): string {
     if (mode === "warn") {
@@ -34,5 +40,5 @@ export function getNewerVersionMessage(
 
 export function getNewerFileEditMessage(language: EditorLanguage, content: string): string | null {
     const fileVersion = getNewerFileVersion(content);
-    return fileVersion ? getNewerVersionMessage(language, fileVersion, "edit") : null;
+    return fileVersion !== undefined ? getNewerVersionMessage(language, fileVersion, "edit") : null;
 }

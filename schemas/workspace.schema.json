@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/codetypess/vscode-behavior3/main/schemas/workspace.schema.json",
+  "title": "Behavior3 Workspace Configuration",
+  "description": "Project-level settings file (*.b3-workspace) for Behavior3 Editor and behavior3-build.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema reference."
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "checkExpr": {
+          "type": "boolean",
+          "description": "Validate expression arguments during editing and builds."
+        },
+        "allowNewFunction": {
+          "type": "boolean",
+          "description": "Allow inline JavaScript expressions in node field `visible` declarations."
+        },
+        "strictGroup": {
+          "type": "boolean",
+          "description": "Require trees to select their enabled node groups explicitly, including Core."
+        },
+        "buildScript": {
+          "type": "string",
+          "description": "Workdir-relative path to a TypeScript/JavaScript build hook script."
+        },
+        "checkScripts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "description": "Glob patterns or paths for checker, visible, and customField hook scripts."
+        },
+        "nodeColors": {
+          "type": "object",
+          "description": "Override default node-type accent colors.",
+          "properties": {
+            "Composite": {
+              "type": "string"
+            },
+            "Decorator": {
+              "type": "string"
+            },
+            "Condition": {
+              "type": "string"
+            },
+            "Action": {
+              "type": "string"
+            },
+            "Other": {
+              "type": "string"
+            },
+            "Error": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "customFields": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Project-declared structured custom metadata fields for trees and conditions.",
+          "properties": {
+            "tree": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/treeCustomFieldDef"
+              }
+            },
+            "condition": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/conditionCustomFieldDef"
+              }
+            }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "description": "Optional legacy desktop file list."
+    }
+  },
+  "$defs": {
+    "customFieldValue": {
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "customFieldOption": {
+      "type": "object",
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/customFieldValue"
+        }
+      }
+    },
+    "treeCustomFieldDef": {
+      "type": "object",
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "string",
+            "int",
+            "float",
+            "bool"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/customFieldOption"
+          }
+        },
+        "default": {
+          "$ref": "#/$defs/customFieldValue"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "editable": {
+          "type": "boolean"
+        },
+        "when": {
+          "type": "string",
+          "enum": [
+            "always",
+            "hasConditions"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "not": {
+            "required": [
+              "default"
+            ],
+            "properties": {
+              "default": {
+                "const": "$nodeId"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "required"
+            ],
+            "properties": {
+              "required": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "default"
+            ]
+          }
+        }
+      ]
+    },
+    "conditionCustomFieldDef": {
+      "type": "object",
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "string",
+            "int",
+            "float",
+            "bool"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/customFieldOption"
+          }
+        },
+        "default": {
+          "$ref": "#/$defs/customFieldValue"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "editable": {
+          "type": "boolean"
+        },
+        "script": {
+          "type": "string",
+          "pattern": "^\\w+$",
+          "description": "Registered @behavior3.customField hook name."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "required"
+            ],
+            "properties": {
+              "required": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "default"
+                ]
+              },
+              {
+                "required": [
+                  "script"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "default"
+            ],
+            "properties": {
+              "default": {
+                "const": "$nodeId"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "options"
+                  ]
+                },
+                {
+                  "required": [
+                    "script"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "type": {
+                "enum": [
+                  "int",
+                  "float"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

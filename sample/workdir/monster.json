@@ -1,65 +1,81 @@
 {
-  "custom": {
-    "$condition_type": "local"
-  },
+  "version": 3,
+  "name": "monster",
   "desc": "怪物测试AI",
+  "prefix": "",
   "export": true,
   "group": [
     "Core",
-    "Test",
-    "Example"
+    "Example",
+    "Test"
   ],
-  "name": "monster",
-  "overrides": {
+  "variables": {
+    "imports": [],
+    "locals": []
   },
-  "prefix": "",
+  "custom": {
+    "$condition_type": "local"
+  },
   "root": {
+    "id": "1",
+    "name": "Sequence",
+    "desc": "怪物测试AI",
+    "uuid": "aHjQsnRFnd",
     "children": [
       {
+        "id": "2",
+        "name": "Sequence",
+        "desc": "攻击",
+        "uuid": "OFSze5nXMV",
         "children": [
           {
-            "children": [
-              {
-                "desc": "新建行为树",
-                "id": "4",
-                "name": "Sequence",
-                "path": "workdir/subtree2.json",
-                "uuid": "FIeYzrwZcn"
-              }
-            ],
             "id": "3",
             "name": "GetHp",
+            "uuid": "kQ2D8EHrT1",
             "output": [
               "hp"
             ],
-            "uuid": "kQ2D8EHrT1"
+            "children": [
+              {
+                "id": "4",
+                "name": "Sequence",
+                "desc": "新建行为树",
+                "uuid": "FIeYzrwZcn",
+                "path": "workdir/subtree2.json"
+              }
+            ]
           },
           {
-            "args": {
-              "gt": 50,
-              "value": "hp"
-            },
             "id": "6",
+            "name": "Cmp",
+            "uuid": "YlB5hnshqC",
             "input": [
               "hp"
             ],
-            "name": "Cmp",
-            "uuid": "YlB5hnshqC"
+            "args": {
+              "gt": 50,
+              "value": "hp"
+            }
           },
           {
+            "id": "7",
+            "name": "TestB3",
+            "desc": "攻击",
+            "uuid": "yVjZBJEf1c",
             "args": {
               "check": "1",
               "name": "1",
               "open": true,
               "status": "FAILURE",
               "time": 1
-            },
-            "desc": "攻击",
-            "id": "7",
-            "name": "TestB3",
-            "uuid": "yVjZBJEf1c"
+            }
           },
           {
+            "id": "8",
+            "name": "Sequence",
+            "desc": "新建行为树",
+            "uuid": "Y1hJNaM3Us",
+            "path": "workdir/subtree1.json",
             "conditions": [
               {
                 "abort": "none",
@@ -68,45 +84,26 @@
                   "maintainPriority": 8
                 },
                 "root": {
-                  "desc": "依次执行子节点",
                   "id": "8.1-1",
                   "name": "Sequence",
+                  "desc": "依次执行子节点",
                   "uuid": "bZTL93cEDr"
                 }
               }
-            ],
-            "desc": "新建行为树",
-            "id": "8",
-            "name": "Sequence",
-            "path": "workdir/subtree1.json",
-            "uuid": "Y1hJNaM3Us"
+            ]
           }
-        ],
-        "desc": "攻击",
-        "id": "2",
-        "name": "Sequence",
-        "uuid": "OFSze5nXMV"
+        ]
       },
       {
-        "args": {
-          "message": "Run!"
-        },
-        "desc": "逃跑",
         "id": "11",
         "name": "Log",
-        "uuid": "JSrq3ZHiO1"
+        "desc": "逃跑",
+        "uuid": "JSrq3ZHiO1",
+        "args": {
+          "message": "Run!"
+        }
       }
-    ],
-    "desc": "怪物测试AI",
-    "id": "1",
-    "name": "Sequence",
-    "uuid": "aHjQsnRFnd"
-  },
-  "variables": {
-    "imports": [
-    ],
-    "locals": [
     ]
   },
-  "version": "2.8.0"
+  "overrides": {}
 }

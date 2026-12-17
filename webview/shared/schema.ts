@@ -4,12 +4,14 @@ import {
     DEFAULT_ABORT_MODE,
     DOCUMENT_VERSION,
     type ConditionData,
+    type DocumentVersion,
     type NodeData,
     type TreeData,
     type VarDecl,
     type WorkspaceModel,
 } from "./b3type";
 import type { NodeDef } from "./b3type";
+import { isPositiveIntegerVersion } from "./document-version";
 import { generateDeterministicUuid, generateUuid } from "./stable-id";
 import { isAbortMode } from "./condition-branch";
 import { normalizeCustomFieldDefs } from "./custom-fields";
@@ -65,11 +67,17 @@ const asRequiredString = (value: unknown, label: string): string => {
     return value;
 };
 
-const normalizeTreeVersion = (value: unknown): string => {
+const normalizeTreeVersion = (value: unknown): DocumentVersion => {
     if (value === undefined) {
         return DOCUMENT_VERSION;
     }
-    return asRequiredString(value, "tree file version");
+    if (isPositiveIntegerVersion(value)) {
+        return value;
+    }
+    if (typeof value === "string" && value.trim()) {
+        return value;
+    }
+    throw new Error("tree file version must be a positive integer or non-empty string");
 };
 
 const asStringArray = (value: unknown, label: string): string[] => {

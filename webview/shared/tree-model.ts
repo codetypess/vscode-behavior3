@@ -31,6 +31,24 @@ export const isSubtreeRoot = (data: Pick<NodeData, "path" | "id">) => {
     return Boolean(data.path) && data.id !== "1";
 };
 
+export const createConditions = (
+    conditions: NodeData["conditions"]
+): NodeData["conditions"] => {
+    if (!conditions?.length) {
+        return undefined;
+    }
+    return conditions.map((condition) => ({
+        abort: condition.abort,
+        desc: condition.desc?.trim() || undefined,
+        custom:
+            condition.custom && Object.keys(condition.custom).length > 0
+                ? { ...condition.custom }
+                : undefined,
+        variables: copyConditionVariables(condition.variables),
+        root: createNode(condition.root),
+    }));
+};
+
 export const createNode = (data: NodeData, includeChildren: boolean = true): NodeData => {
     const stableIdentity = data as NodeData & { $id?: string };
     const node: NodeData = {
@@ -43,14 +61,14 @@ export const createNode = (data: NodeData, includeChildren: boolean = true): Nod
         disabled: data.disabled || undefined,
     };
 
-    if (data.input) {
+    if (data.input?.length) {
         node.input = [];
         for (const value of data.input) {
             node.input.push(value ?? "");
         }
     }
 
-    if (data.output) {
+    if (data.output?.length) {
         node.output = [];
         for (const value of data.output) {
             node.output.push(value ?? "");
@@ -77,14 +95,9 @@ export const createNode = (data: NodeData, includeChildren: boolean = true): Nod
         }
     }
 
-    if (data.conditions?.length) {
-        node.conditions = data.conditions.map((condition) => ({
-            abort: condition.abort,
-            desc: condition.desc,
-            custom: condition.custom ? { ...condition.custom } : undefined,
-            variables: copyConditionVariables(condition.variables),
-            root: createNode(condition.root),
-        }));
+    const conditions = createConditions(data.conditions);
+    if (conditions) {
+        node.conditions = conditions;
     }
 
     return node;

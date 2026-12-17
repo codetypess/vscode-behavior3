@@ -1,3 +1,4 @@
+import { stringifyNodeJson } from "../../shared/serialization-rules";
 import { parseSlotDefinition, type NodeSlotDef } from "../../shared/node-utils";
 import type { EditNode, UpdateNodeInput, UpdateTreeMetaInput } from "../../shared/contracts";
 import type { CustomFieldDef, NodeArg, NodeDef } from "../../shared/b3type";
@@ -386,7 +387,7 @@ export const createNodeInspectorFormValues = (
                 ).variadic
             )
         ),
-        rawNodeJson: JSON.stringify(selectedNode.data ?? {}, null, 2),
+        rawNodeJson: stringifyNodeJson(selectedNode.data ?? {}, { trailingNewline: false }),
     };
 };
 

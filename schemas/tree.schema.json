@@ -1,0 +1,387 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/codetypess/vscode-behavior3/main/schemas/tree.schema.json",
+  "title": "Behavior3 Source Tree",
+  "description": "Canonical persisted Behavior3 behavior tree source document (document version 3).",
+  "type": "object",
+  "required": [
+    "version",
+    "name",
+    "prefix",
+    "group",
+    "variables",
+    "custom",
+    "root",
+    "overrides"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        }
+      ],
+      "examples": [
+        3
+      ],
+      "description": "Persisted Behavior3 tree document format version. Current canonical version is integer 3; legacy semver strings (e.g. '2.8.0') remain accepted for backward compatibility."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Tree name, synchronized with the file basename without extension on save."
+    },
+    "desc": {
+      "type": "string",
+      "description": "Human-readable description of the behavior tree."
+    },
+    "prefix": {
+      "type": "string",
+      "description": "Prefix prepended to node display IDs on canvas and in build output."
+    },
+    "export": {
+      "type": "boolean",
+      "description": "Whether build exports this tree (defaults to true when omitted)."
+    },
+    "group": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "Enabled node groups for this tree (canonically sorted by UTF-16 code-point order)."
+    },
+    "variables": {
+      "$ref": "#/$defs/treeVariables",
+      "description": "Imported and locally declared variables for this tree."
+    },
+    "custom": {
+      "$ref": "#/$defs/customRecord",
+      "description": "Project-defined tree custom metadata."
+    },
+    "root": {
+      "$ref": "#/$defs/node",
+      "description": "Root node of the behavior tree."
+    },
+    "overrides": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/nodeOverride"
+      },
+      "description": "Sparse overrides for external subtree nodes, keyed by source node uuid."
+    }
+  },
+  "$defs": {
+    "workdirRelativeJsonPath": {
+      "type": "string",
+      "pattern": "^([^/\\\\]+/)*[^/\\\\]+\\.[jJ][sS][oO][nN]$",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9+.-]*:"
+          },
+          {
+            "pattern": "(^|/)\\.{1,2}(/|$)"
+          }
+        ]
+      },
+      "description": "POSIX workdir-relative .json path with no leading slash, URI scheme, or '.'/'..' segments."
+    },
+    "varDecl": {
+      "type": "object",
+      "required": [
+        "name",
+        "desc"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Variable identifier."
+        },
+        "desc": {
+          "type": "string",
+          "description": "Human-readable variable description."
+        }
+      }
+    },
+    "treeVariables": {
+      "type": "object",
+      "required": [
+        "imports",
+        "locals"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/workdirRelativeJsonPath"
+          },
+          "uniqueItems": true,
+          "description": "Workdir-relative paths of variable declaration trees (canonically sorted)."
+        },
+        "locals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/varDecl"
+          },
+          "description": "Locally declared variables (canonically sorted by name, then desc)."
+        }
+      }
+    },
+    "customRecord": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "object",
+          "array"
+        ]
+      },
+      "description": "Arbitrary non-null custom metadata values."
+    },
+    "abortMode": {
+      "type": "string",
+      "enum": [
+        "none",
+        "self",
+        "lower",
+        "both"
+      ],
+      "description": "Observer abort mode determining when conditions are re-evaluated."
+    },
+    "condition": {
+      "type": "object",
+      "required": [
+        "abort",
+        "root"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "abort": {
+          "$ref": "#/$defs/abortMode"
+        },
+        "desc": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Editor-only description of this condition item."
+        },
+        "variables": {
+          "$ref": "#/$defs/treeVariables",
+          "description": "Editor-only variables owned by this condition tree."
+        },
+        "custom": {
+          "$ref": "#/$defs/customRecord",
+          "minProperties": 1,
+          "description": "Project-defined custom metadata on this condition item."
+        },
+        "root": {
+          "$ref": "#/$defs/conditionNode",
+          "description": "Root node of the condition tree (nested conditions are disallowed)."
+        }
+      }
+    },
+    "conditionNode": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "uuid"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Display ID within the condition tree (e.g. '2.1-1')."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Node definition name."
+        },
+        "desc": {
+          "type": "string",
+          "description": "Optional node description overriding the node definition description."
+        },
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable structural node identity used for overrides and selection."
+        },
+        "path": {
+          "$ref": "#/$defs/workdirRelativeJsonPath",
+          "description": "Workdir-relative path when this node references an external subtree."
+        },
+        "debug": {
+          "type": "boolean",
+          "description": "Whether debug logging is enabled on this node."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Whether this node is disabled."
+        },
+        "input": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Bound input variable names in slot index order."
+        },
+        "output": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Bound output variable names in slot index order."
+        },
+        "args": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Node argument values keyed by argument name."
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/conditionNode"
+          },
+          "description": "Ordered child nodes of this condition node."
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "uuid"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Display ID within the main tree without tree prefix (e.g. '1', '2')."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Node definition name."
+        },
+        "desc": {
+          "type": "string",
+          "description": "Optional node description overriding the node definition description."
+        },
+        "uuid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable structural node identity used for overrides and selection."
+        },
+        "path": {
+          "$ref": "#/$defs/workdirRelativeJsonPath",
+          "description": "Workdir-relative path when this node references an external subtree."
+        },
+        "debug": {
+          "type": "boolean",
+          "description": "Whether debug logging is enabled on this node."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Whether this node is disabled."
+        },
+        "input": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Bound input variable names in slot index order."
+        },
+        "output": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Bound output variable names in slot index order."
+        },
+        "args": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Node argument values keyed by argument name."
+        },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/condition"
+          },
+          "description": "Ordered condition trees evaluated before and while running this node."
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/node"
+          },
+          "description": "Ordered child nodes of this node."
+        }
+      }
+    },
+    "nodeOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "desc": {
+          "type": "string",
+          "description": "Overridden node description."
+        },
+        "debug": {
+          "type": "boolean",
+          "description": "Overridden debug flag (may be explicit false to disable a source true)."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Overridden disabled flag (may be explicit false to re-enable a source true)."
+        },
+        "input": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overridden input variable slots."
+        },
+        "output": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Overridden output variable slots."
+        },
+        "args": {
+          "type": "object",
+          "description": "Sparse argument overrides merged onto the source node args."
+        },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/condition"
+          },
+          "description": "Whole-list replacement of the source node conditions."
+        }
+      }
+    }
+  }
+}

@@ -6,7 +6,11 @@ import {
     resolveNodeDefs,
 } from "../../setting-resolver";
 import type { InspectorSessionSnapshot } from "../../inspector-sidebar-coordinator";
-import type { HostSelectionState, NodeInstanceRef } from "../../../webview/shared/contracts";
+import type {
+    DocumentVersion,
+    HostSelectionState,
+    NodeInstanceRef,
+} from "../../../webview/shared/contracts";
 import type {
     EditorToHostMessage,
     HostToEditorMessage,
@@ -44,7 +48,7 @@ export interface TreeEditorSessionState {
     settingDir?: string;
     currentSettings: EditorLiveSettings;
     fileVersionIsNewer: boolean;
-    newerFileVersion: string | null;
+    newerFileVersion: DocumentVersion | null;
     cachedSubtreeRefs: Set<string> | null;
     subtreeRefreshTimer?: ReturnType<typeof setTimeout>;
     latestAllFiles: string[];

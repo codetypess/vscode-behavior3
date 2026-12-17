@@ -10,7 +10,8 @@ export interface NodeDef<GroupType extends string = string> extends Behavior3Nod
 export type NodeType = NodeDef["type"] | "Other" | "Error";
 export type NodeArg = Exclude<NodeDef["args"], undefined>[number];
 
-export const DOCUMENT_VERSION = "2.8.0";
+export type DocumentVersion = number | string;
+export const DOCUMENT_VERSION = 3;
 
 /** When a node's conditions are re-checked after entering it (behavior3 2.0 `abort`). */
 export const ABORT_MODES = ["none", "self", "lower", "both"] as const;
@@ -64,14 +65,23 @@ export interface TreeVariables {
     locals: VarDecl[];
 }
 
-/** A copy of a condition's own variables, or `undefined` when it declares none. */
+const compareVarCodePoint = (left: string, right: string): number =>
+    left < right ? -1 : left > right ? 1 : 0;
+
+/** A canonically sorted copy of a condition's own variables, or `undefined` when it declares none. */
 export const copyConditionVariables = (
     variables: TreeVariables | undefined
 ): TreeVariables | undefined =>
     variables && (variables.imports.length > 0 || variables.locals.length > 0)
         ? {
-              imports: [...variables.imports],
-              locals: variables.locals.map((entry) => ({ ...entry })),
+              imports: Array.from(new Set(variables.imports)).sort(compareVarCodePoint),
+              locals: variables.locals
+                  .map((entry) => ({ ...entry }))
+                  .sort(
+                      (left, right) =>
+                          compareVarCodePoint(left.name, right.name) ||
+                          compareVarCodePoint(left.desc ?? "", right.desc ?? "")
+                  ),
           }
         : undefined;
 
@@ -97,7 +107,7 @@ export interface FileVarDecl {
 }
 
 export interface TreeData {
-    version: string;
+    version: DocumentVersion;
     name: string;
     prefix: string;
     desc?: string;

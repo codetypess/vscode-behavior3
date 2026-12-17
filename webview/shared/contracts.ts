@@ -7,13 +7,14 @@ import type {
     AbortMode,
     ConditionData,
     CustomFieldDefs,
+    DocumentVersion,
     NodeDef,
     VarDecl,
     ImportDecl,
 } from "./b3type";
 import type { NodeFieldKind } from "./b3build-model";
 
-export type { AbortMode, ConditionData, NodeDef, VarDecl, ImportDecl };
+export type { AbortMode, ConditionData, DocumentVersion, NodeDef, VarDecl, ImportDecl };
 
 export type PersistedConditionData = ConditionData<PersistedNodeModel>;
 
@@ -46,7 +47,7 @@ export type PersistedNodeOverride = Pick<
 >;
 
 export interface PersistedTreeModel {
-    version: string;
+    version: DocumentVersion;
     name: string;
     prefix: string;
     desc?: string;

@@ -2,7 +2,8 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { Context, Node, NodeDef } from "behavior3";
-import { stringifyJson } from "../webview/shared/json";
+import { compareCodePoint } from "../webview/shared/json";
+import { stringifyNodeDefsJson, stringifyWorkspaceJson } from "../webview/shared/serialization-rules";
 import { writeTree } from "../webview/shared/tree";
 import { composeLoggers, createConsoleLogger, setLogger } from "../webview/shared/logger";
 import { runBatchProcessScript } from "./build/run-batch-process";
@@ -345,7 +346,7 @@ export function activate(context: vscode.ExtensionContext) {
 
                 await fs.promises.writeFile(
                     path.join(projectDir, "workspace.b3-workspace"),
-                    stringifyJson({ settings: {} }, { indent: 2 }),
+                    stringifyWorkspaceJson({ settings: {} }),
                     "utf-8"
                 );
 
@@ -680,9 +681,9 @@ function createNodeConfigFromBuiltins(): string {
         }
     })();
     const defs = Object.values(context.nodeDefs).sort((a: NodeDef, b: NodeDef) =>
-        a.name.localeCompare(b.name)
+        compareCodePoint(a.name, b.name)
     );
-    let content = stringifyJson(defs, { indent: 2 });
+    let content = stringifyNodeDefsJson(defs);
     content = content.replace(/"doc": "\\n +/g, '"doc": "');
     content = content.replace(/\\n +/g, "\\n");
     return content;

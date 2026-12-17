@@ -109,22 +109,48 @@ export const isNumericKey = (key: string) => {
     return !isNaN(num) && String(num) === key;
 };
 
+export const compareCodePoint = (left: string, right: string): number =>
+    left < right ? -1 : left > right ? 1 : 0;
+
+export type JsonKeyOrder = readonly string[];
+
+export interface JsonOrderRule {
+    /** Known fields emitted first in semantic order; extra keys follow in code-point order. */
+    readonly keys?: JsonKeyOrder;
+    /** Order rules for named properties of this object. */
+    readonly properties?: Readonly<Record<string, JsonOrderRule>>;
+    /** Order rule for values of dynamic dictionary entries (e.g. `overrides` map). */
+    readonly additionalProperties?: JsonOrderRule;
+    /** Order rule for elements when this rule is applied to an array. */
+    readonly items?: JsonOrderRule;
+}
+
 export const escape = (value: string) => {
-    return value
-        .replaceAll("\r\n", "\n")
-        .replaceAll("\\", "\\\\")
-        .replaceAll('"', '\\"')
-        .replaceAll("\n", "\\n")
-        .replaceAll("\t", "\\t")
-        .replaceAll("\r", "\\r")
-        .replaceAll("\b", "\\b")
-        .replaceAll("\f", "\\f");
+    return JSON.stringify(value.replaceAll("\r\n", "\n")).slice(1, -1);
+};
+
+const sortFallbackKeys = (ks: string[]): string[] => {
+    // Keep emitted files stable across all OS locales: finite numeric keys by value, then code-point order.
+    const numKeys: string[] = [];
+    const strKeys: string[] = [];
+    for (const k of ks) {
+        const num = Number(k);
+        if (k.trim() !== "" && !isNaN(num) && isFinite(num)) {
+            numKeys.push(k);
+        } else {
+            strKeys.push(k);
+        }
+    }
+    numKeys.sort((a, b) => Number(a) - Number(b) || compareCodePoint(a, b));
+    strKeys.sort(compareCodePoint);
+    return [...numKeys, ...strKeys];
 };
 
 export const keys = (
     o: object,
     filter?: (v: TValue) => boolean,
-    ignore?: { [k: string]: boolean }
+    ignore?: { [k: string]: boolean },
+    keyOrder?: JsonKeyOrder
 ) => {
     const value = o as TObject;
     // Drop serializer metadata and caller-ignored fields before ordering.
@@ -132,20 +158,21 @@ export const keys = (
         (k) => !k.startsWith("!") && (!ignore || !ignore[k]) && (!filter || filter(value[k]))
     );
 
-    // Keep emitted files stable: numeric keys first by numeric value, then strings alphabetically.
-    const numKeys: string[] = [];
-    const strKeys: string[] = [];
-    for (const k of ks) {
-        const num = Number(k);
-        if (!isNaN(num) && isFinite(num)) {
-            numKeys.push(k);
-        } else {
-            strKeys.push(k);
+    if (!keyOrder?.length) {
+        return sortFallbackKeys(ks);
+    }
+
+    const present = new Set(ks);
+    const ordered: string[] = [];
+    const orderedSet = new Set<string>();
+    for (const k of keyOrder) {
+        if (present.has(k) && !orderedSet.has(k)) {
+            ordered.push(k);
+            orderedSet.add(k);
         }
     }
-    numKeys.sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
-    strKeys.sort((a, b) => a.localeCompare(b));
-    return [...numKeys, ...strKeys];
+    const remaining = ks.filter((k) => !orderedSet.has(k));
+    return remaining.length ? [...ordered, ...sortFallbackKeys(remaining)] : ordered;
 };
 
 export type StringifyContext = {
@@ -159,63 +186,67 @@ export type StringifyContext = {
 };
 
 const numberToString = (value: number, precision?: number) => {
-    if (value === (value | 0)) {
-        return value.toFixed(0);
-    } else {
-        // Clamp floating point noise to the configured precision, then remove trailing zeroes.
-        return value.toFixed(precision).replace(/\.?0+$/, "");
+    if (!Number.isFinite(value)) {
+        return "null";
     }
+    if (Object.is(value, -0)) {
+        return "0";
+    }
+    if (Number.isInteger(value) && Math.abs(value) < 1e21) {
+        return String(value);
+    }
+    if (Math.abs(value) >= 1e21) {
+        return String(value);
+    }
+    // Clamp floating point noise to the configured precision, then remove fractional trailing zeroes.
+    const formatted = value.toFixed(precision);
+    const trimmed = formatted.includes(".") ? formatted.replace(/\.?0+$/, "") : formatted;
+    return trimmed === "-0" ? "0" : trimmed;
 };
 
 export type JsonStringifyOption = {
     indent?: number;
     precision?: number;
+    orderRule?: JsonOrderRule;
+    trailingNewline?: boolean;
 };
 
 export const stringifyJson = (data: unknown, option?: JsonStringifyOption) => {
     // Tracks the current object path for clearer overflow errors during recursive writes.
     const stacks: string[] = [];
-    option = option ?? {};
-    option.indent = Math.max(option.indent ?? 4, 0);
-    option.precision = option.precision ?? 10;
-    const buffer = new StringBuffer(option.indent);
+    const indent = Math.max(option?.indent ?? 4, 0);
+    const precision = option?.precision ?? 10;
+    const trailingNewline = option?.trailingNewline ?? indent > 0;
+    const buffer = new StringBuffer(indent);
     const ctx: StringifyContext = {
         format: "json",
-        indent: option.indent,
-        precision: option.precision,
+        indent,
+        precision,
         buffer,
-        writeValue: writeJsonValue,
-        writeArray: writeJsonArray,
-        writeObject: writeJsonObject,
+        writeValue: (value) => writeJsonValue(value),
+        writeArray: (value) => writeJsonArray(value),
+        writeObject: (value) => writeJsonObject(value),
     };
 
-    function writeJsonValue(value: TValue) {
+    function writeJsonValue(value: TValue, rule?: JsonOrderRule) {
         if (typeof value === "number") {
             buffer.writeString(numberToString(value, ctx.precision));
         } else if (typeof value === "boolean") {
             buffer.writeString(value.toString());
-        } else if (value === null) {
+        } else if (value === null || value === undefined) {
             buffer.writeString("null");
-        } else if (value === undefined) {
-            buffer.writeString("undefined");
         } else if (typeof value === "string") {
             buffer.writeString('"');
             buffer.writeString(escape(value));
             buffer.writeString('"');
         } else if (Array.isArray(value)) {
-            writeJsonArray(value);
+            writeJsonArray(value, rule);
         } else {
-            if (typeof value !== "object" || value === null || value === undefined) {
-                writeJsonValue(value);
-            } else if (Array.isArray(value)) {
-                writeJsonArray(value);
-            } else {
-                writeJsonObject(value as TObject);
-            }
+            writeJsonObject(value as TObject, rule);
         }
     }
 
-    function writeJsonObject(value: TObject) {
+    function writeJsonObject(value: TObject, rule?: JsonOrderRule) {
         if (stacks.length > 256) {
             throw new Error(`json stringify stack overflow: ${stacks.join("->")}`);
         }
@@ -226,7 +257,12 @@ export const stringifyJson = (data: unknown, option?: JsonStringifyOption) => {
             return;
         }
 
-        const ks = keys(value, (v) => v !== undefined, value["!ignore"]);
+        const ks = keys(value, (v) => v !== undefined, value["!ignore"], rule?.keys);
+        if (ks.length === 0) {
+            buffer.writeString("{}");
+            return;
+        }
+
         const space = ctx.indent > 0 ? " " : "";
         buffer.writeString("{");
         buffer.linefeed();
@@ -234,10 +270,11 @@ export const stringifyJson = (data: unknown, option?: JsonStringifyOption) => {
         for (let i = 0; i < ks.length; i++) {
             const k = ks[i];
             const v = value[k];
+            const childRule = rule?.properties?.[k] ?? rule?.additionalProperties;
             stacks.push(k);
             buffer.padding();
-            buffer.writeString(`"${k}":${space}`);
-            writeJsonValue(v);
+            buffer.writeString(`"${escape(k)}":${space}`);
+            writeJsonValue(v, childRule);
             if (i < ks.length - 1) {
                 buffer.writeString(",");
             }
@@ -249,10 +286,15 @@ export const stringifyJson = (data: unknown, option?: JsonStringifyOption) => {
         buffer.writeString("}");
     }
 
-    function writeJsonArray(value: TArray) {
+    function writeJsonArray(value: TArray, rule?: JsonOrderRule) {
         // Arrays share the same escape hatch as objects for legacy/custom formats.
         if (value["!stringify"]) {
             value["!stringify"](value, ctx);
+            return;
+        }
+
+        if (value.length === 0) {
+            buffer.writeString("[]");
             return;
         }
 
@@ -262,7 +304,7 @@ export const stringifyJson = (data: unknown, option?: JsonStringifyOption) => {
         for (let i = 0; i < value.length; i++) {
             const v = value[i];
             buffer.padding();
-            writeJsonValue(v);
+            writeJsonValue(v, rule?.items);
             if (i < value.length - 1) {
                 buffer.writeString(",");
             }
@@ -273,7 +315,10 @@ export const stringifyJson = (data: unknown, option?: JsonStringifyOption) => {
         buffer.writeString("]");
     }
 
-    writeJsonValue(data as TValue);
+    writeJsonValue(data as TValue, option?.orderRule);
+    if (trailingNewline) {
+        buffer.writeString("\n");
+    }
 
     return buffer.toString();
 };

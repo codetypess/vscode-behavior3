@@ -2,7 +2,7 @@
   "name": "vscode-behavior3",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "publisher": "codetypess",
   "repository": {
     "type": "git",
@@ -21,7 +21,11 @@
   "exports": {
     "./build": {
       "types": "./build.d.ts"
-    }
+    },
+    "./schemas/tree.schema.json": "./schemas/tree.schema.json",
+    "./schemas/built-tree.schema.json": "./schemas/built-tree.schema.json",
+    "./schemas/workspace.schema.json": "./schemas/workspace.schema.json",
+    "./schemas/node-config.schema.json": "./schemas/node-config.schema.json"
   },
   "typesVersions": {
     "*": {
@@ -40,6 +44,7 @@
     "media/icons/icon.svg",
     "package.nls.json",
     "package.nls.zh-cn.json",
+    "schemas/",
     "webview/shared/b3build-model.d.ts",
     "webview/shared/b3type.ts"
   ],
@@ -50,7 +55,7 @@
   "license": "MIT",
   "engines": {
     "node": ">=20.19",
-    "vscode": "^1.105.0"
+    "vscode": "^1.106.0"
   },
   "categories": [
     "Other"
@@ -61,6 +66,16 @@
   ],
   "main": "./dist/extension.js",
   "contributes": {
+    "jsonValidation": [
+      {
+        "fileMatch": "*.b3-workspace",
+        "url": "./schemas/workspace.schema.json"
+      },
+      {
+        "fileMatch": "*.b3-setting",
+        "url": "./schemas/node-config.schema.json"
+      }
+    ],
     "customEditors": [
       {
         "viewType": "behavior3.treeEditor",
@@ -74,7 +89,7 @@
       }
     ],
     "viewsContainers": {
-      "activitybar": [
+      "secondarySidebar": [
         {
           "id": "behavior3InspectorContainer",
           "title": "%viewContainer.inspector.title%",

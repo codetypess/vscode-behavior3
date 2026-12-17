@@ -192,7 +192,7 @@
 - 规范化 `desc`、`prefix`、`export`
 - 校验 import paths
 - 若 payload 显式携带 `custom`，则按 Inspector 规则接收 `string | number | boolean` 值
-- 排序 locals 与 import refs
+- 按码点序规范化排序 `group`（去重）、`variables.imports`（去重）与 `variables.locals`
 - Inspector 可按字段或局部列表独立构造 payload；无关字段错误不应阻断本次 intent
 - `custom` 的重复 key、对象/数组字面量或非法结构化输入不得静默写入主文档
 - 每次修改成功后，补上 `settings.customFields` 里当前生效且缺失的必填字段：树的 `custom` 用 `tree` 组，每个条件项（包括 overrides 里的）的 `custom` 用 `condition` 组。已有的值即使不符合声明也不改写
@@ -366,7 +366,7 @@ host reducer 当前分三条路径：
 - 树的根节点不能挂条件，已有的构建报错（`conditions are not allowed on the root node; attach them where the tree is referenced`）
 - `lower` / `both` 要靠父节点在右侧兄弟运行时检查，所以只在父节点声明 `preemptive: true` 时有效。不能生效的 `abort` 一律按错误处理（运行时只会给 warning，然后这项条件只在进入节点时检查，容易被忽略）。构建检查节点时对每项这样的条件报错（`condition abort '<abort>' needs a preemptive parent, '<parent>' is not preemptive`），构建失败
 - 构建在重新编号、加前缀之后，用 `@behavior3.customField` 钩子重新计算条件里的 `script` 字段（`reason: "build"`，每个展开实例各算一次，只写进产物）；钩子缺失或出错时构建失败
-- 构建产物带上节点 `conditions`：条件树里的 subtree 被展开、override 被应用，主树节点按节点、子节点的顺序从 1 重新编号，条件树里的节点编号为 `<宿主 id>.<n>-<k>`，然后加树前缀，条件 `custom` 原样导出。build 校验和 batch `onProcessNode` 也会走到条件树里的节点；batch hook 对条件根返回空时去掉该条件项
+- 构建产物带上节点 `conditions`：条件树里的 subtree 被展开、override 被应用，主树节点按节点、子节点的顺序从 1 重新编号，条件树里的节点编号为 `<宿主 id>.<n>-<k>`，然后加树前缀，条件 `custom` 原样导出。build 校验和 batch `onProcessNode` 也会走到条件树里的节点；batch hook 对条件根返回空时去掉该条件项。最终写盘使用与源文件相同的语义键序、单行空容器、码点序动态键/集合数组规范化与末尾 `\n`（兼容 `schemas/built-tree.schema.json`）
 - `Ctrl+B` / `Cmd+B` 与 `Ctrl+Shift+B` / `Cmd+Shift+B` 由 VS Code contributed keybindings 直接触发 extension-host build command；webview 不应重复绑定同一组 build 快捷键
 - Inspector view title 中的 build action 同样触发 `behavior3.build` extension-host command，不新增 webview 内部 build 入口
 

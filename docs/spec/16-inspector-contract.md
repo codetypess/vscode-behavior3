@@ -17,7 +17,7 @@
 
 当前产品通过配置在两种模式中二选一：
 
-- `sidebar`：Tree Inspector 与 Node Inspector 运行在独立 sidebar 中
+- `sidebar`：Tree Inspector 与 Node Inspector 运行在独立 sidebar 中（默认注册在右侧辅助边栏 `viewsContainers.secondarySidebar`，要求 VS Code `>= 1.106.0`）
 - `embedded`：Tree Inspector 与 Node Inspector 运行在主编辑器内嵌面板中
 
 不支持两处同时作为活跃编辑入口。

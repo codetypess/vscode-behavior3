@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/codetypess/vscode-behavior3/main/schemas/built-tree.schema.json",
+  "title": "Behavior3 Built Tree",
+  "description": "Canonical build output produced by behavior3-build: subtrees expanded, overrides applied, IDs prefixed, and internal editor keys (uuid, overrides, $*) stripped.",
+  "type": "object",
+  "required": [
+    "version",
+    "name",
+    "group",
+    "root"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "examples": [
+        3
+      ],
+      "description": "Behavior3 tree document format version carried into the built output (current canonical version: 3)."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Tree name derived from the source filename without extension."
+    },
+    "desc": {
+      "type": "string",
+      "description": "Human-readable description of the behavior tree."
+    },
+    "prefix": {
+      "type": "string",
+      "description": "Node display ID prefix applied during build."
+    },
+    "export": {
+      "type": "boolean",
+      "description": "Original export flag from the source tree."
+    },
+    "group": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "Enabled node groups for runtime context validation (canonically sorted)."
+    },
+    "variables": {
+      "$ref": "#/$defs/treeVariables",
+      "description": "Declared tree variables carried for build hooks and tooling."
+    },
+    "custom": {
+      "$ref": "#/$defs/customRecord",
+      "description": "Project-defined tree custom metadata."
+    },
+    "root": {
+      "$ref": "#/$defs/node",
+      "description": "Expanded root node of the built behavior tree."
+    }
+  },
+  "$defs": {
+    "workdirRelativeJsonPath": {
+      "type": "string",
+      "pattern": "^([^/\\\\]+/)*[^/\\\\]+\\.[jJ][sS][oO][nN]$",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9+.-]*:"
+          },
+          {
+            "pattern": "(^|/)\\.{1,2}(/|$)"
+          }
+        ]
+      }
+    },
+    "varDecl": {
+      "type": "object",
+      "required": [
+        "name",
+        "desc"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "desc": {
+          "type": "string"
+        }
+      }
+    },
+    "treeVariables": {
+      "type": "object",
+      "required": [
+        "imports",
+        "locals"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/workdirRelativeJsonPath"
+          },
+          "uniqueItems": true
+        },
+        "locals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/varDecl"
+          }
+        }
+      }
+    },
+    "customRecord": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "object",
+          "array"
+        ]
+      }
+    },
+    "abortMode": {
+      "type": "string",
+      "enum": [
+        "none",
+        "self",
+        "lower",
+        "both"
+      ]
+    },
+    "condition": {
+      "type": "object",
+      "required": [
+        "abort",
+        "root"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "abort": {
+          "$ref": "#/$defs/abortMode"
+        },
+        "desc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variables": {
+          "$ref": "#/$defs/treeVariables"
+        },
+        "custom": {
+          "$ref": "#/$defs/customRecord",
+          "minProperties": 1
+        },
+        "root": {
+          "$ref": "#/$defs/conditionNode"
+        }
+      }
+    },
+    "conditionNode": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Prefixed condition node ID (e.g. 'H2.1-1')."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "path": {
+          "$ref": "#/$defs/workdirRelativeJsonPath",
+          "description": "Source subtree path retained on expanded subtree roots for traceability."
+        },
+        "debug": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "input": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "output": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "args": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/conditionNode"
+          }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Prefixed runtime node ID (e.g. '1', 'H2')."
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "path": {
+          "$ref": "#/$defs/workdirRelativeJsonPath",
+          "description": "Source subtree path retained on expanded subtree roots for traceability."
+        },
+        "debug": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "input": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "output": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "args": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      }
+    }
+  }
+}

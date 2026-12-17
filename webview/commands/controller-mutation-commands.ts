@@ -15,7 +15,8 @@ import {
     isReducibleDocumentMutation,
     formatDocumentMutationReducerError,
 } from "../shared/document";
-import { isJsonEqual, stringifyJson } from "../shared/json";
+import { isJsonEqual } from "../shared/json";
+import { stringifyNodeJson } from "../shared/serialization-rules";
 import { parseWorkdirRelativeJsonPath } from "../shared/protocol";
 import { clonePersistedNode } from "../shared/tree";
 import { type ControllerRuntime } from "./controller-runtime";
@@ -344,7 +345,9 @@ export const createMutationCommands = (
             }
 
             try {
-                await navigator.clipboard.writeText(stringifyJson(snapshot, { indent: 2 }));
+                await navigator.clipboard.writeText(
+                    stringifyNodeJson(snapshot, { trailingNewline: false })
+                );
             } catch (error) {
                 deps.hostAdapter.log("warn", `[v2] clipboard write failed: ${String(error)}`);
             }

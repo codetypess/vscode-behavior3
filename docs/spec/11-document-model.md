@@ -33,7 +33,7 @@
 
 说明：
 
-- `version` 是持久化模型的规范字段；若 legacy tree 文件缺少该字段，读取时会先归一化为当前 `DOCUMENT_VERSION`，后续写回再显式落盘。
+- `version` 是持久化模型的规范字段，从扩展 `3.2.0` 起改为正整数递增（当前 `DOCUMENT_VERSION = 3`）；若 legacy tree 文件缺少该字段或为旧 semver 字符串（如 `"2.1.0"`、`"2.8.0"`），读取时自动兼容并归一化为当前 `DOCUMENT_VERSION`，下次写回再显式落盘；比当前版本更新的整数或字符串版本会触发只读保护并保留原版本号。
 
 ### PersistedNodeModel
 
@@ -277,7 +277,14 @@
 3. 主文档 `name` 与目标文件名保持一致
 4. subtree 文件在加载时若缺少稳定 id，会在内存模型中按确定性规则补齐；磁盘回写只在主文档保存时发生
 5. 写回主文档前，若当前 reachable subtree graph 可完整解析，应清理已不可达的 stale `overrides`
-6. persisted node 若没有任何内联子节点，写回结果应省略空 `children` 字段
+6. persisted node 若没有任何内联子节点、输入/输出槽或非空条件 `custom`，写回结果应省略对应空字段；树顶层继续保留固定骨架（空容器以单行 `{}` / `[]` 输出），pretty-printed JSON 统一采用 2 空格缩进与文件尾 `\n`
+7. 序列化键序采用人类可读的语义顺序（定义于 [`serialization-rules.ts`](../../webview/shared/serialization-rules.ts)）：
+   - 树顶层：`version` → `name` → `desc` → `prefix` → `export` → `group` → `variables`（`imports` → `locals`，每项 `name` → `desc`）→ `inheritedVariables`（仅条件文件）→ `custom` → `root` → `overrides`
+   - 节点：`id` → `name` → `desc` → `uuid` → `path` → `debug` → `disabled` → `input` → `output` → `args` → `conditions`（每项 `abort` → `desc` → `variables` → `custom` → `root`）→ `children`
+   - `overrides` 条目：`desc` → `debug` → `disabled` → `input` → `output` → `args` → `conditions`
+   - 动态字典键（`args`、`custom`、`overrides`、`nodeColors` 及扩展字段）按跨平台一致的数字升序 + UTF-16 码点序（`compareCodePoint`）排列，不依赖系统 locale
+8. 无顺序语义的声明数组在规范化与写盘时统一按码点序排序：`group`（去重）、`variables.imports`（去重）、`variables.locals`（按 `name` 再按 `desc`）以及条件项自己的 `variables`；`children`、`conditions`、`input`、`output` 严格保留原顺序
+9. 正式的对外 JSON Schema 契约（Draft 2020-12）位于 [`schemas/`](../../schemas/)（`tree.schema.json`、`built-tree.schema.json`、`workspace.schema.json`、`node-config.schema.json`），随 npm 包与扩展一并发布
 
 ## 不变量
 

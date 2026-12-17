@@ -27,7 +27,7 @@ import type {
 import { resolveCheckScriptPaths } from "./b3build-check-scripts";
 import { logger } from "./logger";
 import b3path from "./b3path";
-import { stringifyJson } from "./json";
+import { canonicalizeBuiltTreeArrays, stringifyTreeJson } from "./serialization-rules";
 import { isStructuredSlotDefinition, parseSlotDefinition, type NodeSlotDef } from "./node-utils";
 import {
     normalizeI18nLanguage,
@@ -2350,8 +2350,9 @@ export const buildProjectWithContext = async (
             errors.forEach((message) => allErrors.push(`  ${message}`));
         }
         buildRuntime.buildScript?.onWriteFile?.(buildPath, tree);
+        canonicalizeBuiltTreeArrays(tree);
         getFs().mkdirSync(b3path.dirname(buildPath), { recursive: true });
-        getFs().writeFileSync(buildPath, stringifyJson(tree, { indent: 2 }));
+        getFs().writeFileSync(buildPath, stringifyTreeJson(tree));
     }
 
     allErrors.forEach((message) => logger.error(message));

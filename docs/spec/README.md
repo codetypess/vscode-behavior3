@@ -248,5 +248,6 @@ Scope: <short boundary>
 - [`condition-file-host-variables.md`](condition-file-host-variables.md)：Status `Verifying`。条件文件的分组和宿主的变量只读继承；条件项有自己的 `variables`，在条件文件里自由添加和导入。
 - [`invalid-condition-tree-host.md`](invalid-condition-tree-host.md)：Status `Verifying`。条件树里有不合法的节点时，宿主树上这张条件卡片标红、宿主节点进入错误态；节点 Inspector 在「子树」下面列出各项条件，不合法的为红色。
 - [`strict-node-groups.md`](strict-node-groups.md)：Status `Verifying`。`Core` 分组默认始终启用，和运行时一致；`settings.strictGroup` 打开后树必须先选分组，没勾选 `Core` 时内置节点不合法。
+- [`canonical-serialization-and-schema.md`](canonical-serialization-and-schema.md)：Status `Verifying`。文档版本切为正整数 `DOCUMENT_VERSION = 3`（兼容旧 semver 字符串读取升级）、人类可读语义键序、跨平台码点序动态键与集合数组规范化、单行空容器与尾换行，以及 4 份正式 Draft 2020-12 JSON Schema 契约。
 
 新增 work-item 时，请继续按以上格式补充；完成后如果长期规则已同步进编号基线 spec，直接从目录中删除对应 work-item。

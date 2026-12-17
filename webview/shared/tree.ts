@@ -1,9 +1,15 @@
 import { DOCUMENT_VERSION, type TreeData } from "./b3type";
 import { getFs } from "./b3fs";
 import b3path from "./b3path";
+import { isDocumentVersionNewer } from "./document-version";
 import { parseTreeContent } from "./schema";
-import { stringifyJson } from "./json";
-import { createNode, subtreeNeedsMissingIds } from "./tree-model";
+import {
+    canonicalizeTreeVariables,
+    sortCanonicalStringSet,
+    stringifyNodeJson,
+    stringifyTreeJson,
+} from "./serialization-rules";
+import { createConditions, createNode, subtreeNeedsMissingIds } from "./tree-model";
 import type {
     PersistedConditionData,
     PersistedNodeModel,
@@ -26,27 +32,67 @@ export const clonePersistedConditions = (
 ): PersistedConditionData[] | undefined =>
     conditions?.length ? cloneJsonValue(conditions) : undefined;
 
+const normalizeOverridesForPersistence = (
+    overrides: TreeData["overrides"] | undefined
+): TreeData["overrides"] => {
+    const normalized: TreeData["overrides"] = {};
+    for (const [key, entry] of Object.entries(overrides ?? {})) {
+        if (!entry) {
+            continue;
+        }
+        const args =
+            entry.args && Object.keys(entry.args).length > 0
+                ? Object.fromEntries(
+                      Object.entries(entry.args).filter(([, value]) => value !== undefined)
+                  )
+                : undefined;
+        normalized[key] = {
+            desc: typeof entry.desc === "string" ? entry.desc : undefined,
+            debug: typeof entry.debug === "boolean" ? entry.debug : undefined,
+            disabled: typeof entry.disabled === "boolean" ? entry.disabled : undefined,
+            input: entry.input !== undefined ? entry.input.map((value) => value ?? "") : undefined,
+            output:
+                entry.output !== undefined ? entry.output.map((value) => value ?? "") : undefined,
+            args: args && Object.keys(args).length > 0 ? args : undefined,
+            conditions: createConditions(entry.conditions),
+        };
+    }
+    return normalized;
+};
+
 export const treeDataForPersistence = (data: TreeData, name: string): TreeData => {
     return {
-        version: DOCUMENT_VERSION,
+        version:
+            data.version !== undefined && isDocumentVersionNewer(data.version)
+                ? data.version
+                : DOCUMENT_VERSION,
         name,
         desc: data.desc?.trim() || undefined,
         prefix: data.prefix ?? "",
         export: data.export,
-        group: data.group ?? [],
-        variables: {
+        group: sortCanonicalStringSet(data.group ?? []),
+        variables: canonicalizeTreeVariables({
             imports: data.variables?.imports ?? [],
             locals: data.variables?.locals ?? [],
-        },
-        inheritedVariables: data.inheritedVariables,
-        root: createNode(data.root),
+        }),
+        inheritedVariables: data.inheritedVariables
+            ? canonicalizeTreeVariables(data.inheritedVariables)
+            : undefined,
         custom: data.custom ?? {},
-        overrides: data.overrides ?? {},
+        root: createNode(data.root),
+        overrides: normalizeOverridesForPersistence(data.overrides),
     };
 };
 
 export const writeTree = (data: TreeData, name: string): string => {
-    return stringifyJson(treeDataForPersistence(data, name), { indent: 2 });
+    return stringifyTreeJson(treeDataForPersistence(data, name));
+};
+
+export const serializePersistedNode = (
+    node: PersistedNodeModel,
+    opts?: { trailingNewline?: boolean }
+): string => {
+    return stringifyNodeJson(createNode(node), opts);
 };
 
 /** Parse tree JSON from editor / postMessage string content. */
